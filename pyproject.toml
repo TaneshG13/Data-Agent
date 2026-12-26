@@ -1,13 +1,27 @@
 [project]
 name = "data-agent"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "Multi-agent LangGraph SQL Analytics and ETL Orchestration platform with FastAPI Studio UI"
 readme = "README.md"
 authors = [
     { name = "Tanesh Gujar", email = "gujartanesh@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "redis>=5.0.0",
+    "langchain>=1.3.0",
+    "langchain-core>=1.5.0",
+    "langchain-openai>=1.4.0",
+    "langgraph>=1.2.0",
+    "pandas>=3.0.0",
+    "pyarrow>=25.0.0",
+    "psycopg2-binary>=2.9.12",
+    "pydantic>=2.13.0",
+    "python-dotenv>=1.2.0",
+    "requests>=2.34.0",
+]
 
 [project.scripts]
 data-agent = "data_agent:main"
@@ -15,3 +29,7 @@ data-agent = "data_agent:main"
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

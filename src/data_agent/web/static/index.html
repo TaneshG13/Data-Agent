@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Agent Studio — SQL &amp; ETL Orchestrator</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">DA</div>
+        <div>
+          <div class="brand-title">Data Agent</div>
+          <div class="brand-sub">LangGraph SQL &amp; ETL</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-item active" data-tab="agent-studio" type="button">
+          <span class="nav-dot"></span>
+          <span>Agent Studio</span>
+        </button>
+        <button class="nav-item" data-tab="sql-workbench" type="button">
+          <span class="nav-dot"></span>
+          <span>SQL Workbench</span>
+        </button>
+        <button class="nav-item" data-tab="etl-studio" type="button">
+          <span class="nav-dot"></span>
+          <span>ETL &amp; Data Files</span>
+        </button>
+        <button class="nav-item" data-tab="graphs-system" type="button">
+          <span class="nav-dot"></span>
+          <span>Graphs &amp; System</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle" class="btn btn-ghost btn-sm full-width" type="button">
+          Toggle Light / Dark
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title" class="page-title">Agent Studio</h1>
+          <p id="page-subtitle" class="page-subtitle">
+            Ask natural-language analytics questions or run automated API &amp; Pandas ETL pipelines.
+          </p>
+        </div>
+        <div class="status-pills">
+          <div id="pill-db" class="pill pill-neutral" title="PostgreSQL Status">DB: Checking…</div>
+          <div id="pill-llm" class="pill pill-neutral" title="DeepSeek LLM Status">LLM: Checking…</div>
+          <div id="pill-cache" class="pill pill-neutral" title="Cache Backend">Cache: Checking…</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: AGENT STUDIO -->
+        <section id="tab-agent-studio" class="tab-panel active">
+          <div class="studio-grid">
+            <div class="card chat-card">
+              <div class="card-header">
+                <div>
+                  <h2>Conversation &amp; Dispatch</h2>
+                  <span class="muted">Select Auto Router to classify between SQL Analyst and ETL Analyst.</span>
+                </div>
+                <div class="mode-selector" role="group" aria-label="Agent Mode">
+                  <button class="mode-btn active" data-mode="auto" type="button">Auto Router</button>
+                  <button class="mode-btn" data-mode="sql" type="button">SQL Analyst</button>
+                  <button class="mode-btn" data-mode="etl" type="button">ETL Analyst</button>
+                </div>
+              </div>
+
+              <div class="quick-prompts">
+                <span class="quick-label">Try:</span>
+                <button class="chip" data-mode="auto" data-prompt="What are the different types of Payment Methods we have in our database?" type="button">Payment Methods</button>
+                <button class="chip" data-mode="auto" data-prompt="Show the top 5 cities by total completed ride revenue and average rating." type="button">Top Cities Revenue</button>
+                <button class="chip" data-mode="auto" data-prompt="Extract data from https://pokeapi.co/api/v2/pokemon and save it to data/extract in csv format." type="button">Extract PokeAPI CSV</button>
+                <button class="chip" data-mode="etl" data-prompt="Transform data/extract/extracted_data.csv, save to data/transform as csv, and filter to rows where name starts with 'b' or 'c'." type="button">Transform Extracted CSV</button>
+              </div>
+
+              <div id="chat-history" class="chat-history">
+                <div class="empty-state">
+                  Ask a question about your ride-sharing PostgreSQL tables (<code>users</code>, <code>vehicles</code>, <code>rides</code>, <code>payments</code>, <code>ratings</code>) or request an ETL extraction / Pandas transformation.
+                </div>
+              </div>
+
+              <form id="agent-form" class="chat-composer">
+                <textarea
+                  id="agent-input"
+                  rows="3"
+                  placeholder="Ask Data Agent (e.g., 'Which drivers have the highest average rating with at least 5 rides?')..."
+                  required
+                ></textarea>
+                <div class="composer-actions">
+                  <span id="agent-status-text" class="muted">Ready</span>
+                  <div class="btn-row">
+                    <button id="clear-chat-btn" class="btn btn-ghost" type="button">Clear</button>
+                    <button id="agent-submit-btn" class="btn btn-primary" type="submit">Run Agent</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right Inspector Column -->
+            <div class="inspector-col">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Pipeline Execution Trace</h3>
+                  <span id="trace-meta" class="badge">Idle</span>
+                </div>
+                <div id="trace-steps" class="trace-list">
+                  <div class="muted">Run an agent query to inspect node-by-node execution.</div>
+                </div>
+              </div>
+
+              <div id="inspector-details-card" class="card">
+                <div class="card-header">
+                  <h3 id="inspector-details-title">Execution Details</h3>
+                  <span id="safety-badge" class="badge hidden">Safety</span>
+                </div>
+                <div id="inspector-details-body" class="inspector-body">
+                  <div class="muted">Generated SQL, safety judge feedback, or ETL tool payloads appear here.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SQL WORKBENCH -->
+        <section id="tab-sql-workbench" class="tab-panel">
+          <div class="workbench-grid">
+            <aside class="card schema-sidebar">
+              <div class="card-header">
+                <h3>PostgreSQL Schema</h3>
+                <button id="refresh-schema-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              </div>
+              <div id="schema-cache-note" class="muted small-note">public schema</div>
+              <div id="schema-tables" class="schema-tables">
+                <div class="muted">Loading schema…</div>
+              </div>
+            </aside>
+
+            <div class="workbench-main">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Read-Only SQL Editor</h3>
+                    <span class="muted">Protected by read-only transaction &amp; keyword validator. Press Ctrl+Enter to run.</span>
+                  </div>
+                  <div class="btn-row">
+                    <button id="export-sql-csv-btn" class="btn btn-ghost btn-sm" type="button" disabled>Export CSV</button>
+                    <button id="run-sql-btn" class="btn btn-primary btn-sm" type="button">Execute Query</button>
+                  </div>
+                </div>
+                <textarea id="sql-editor" class="code-editor" rows="7" spellcheck="false">SELECT payment_method, COUNT(*) AS payment_count, ROUND(SUM(amount), 2) AS total_amount
+FROM public.payments
+GROUP BY payment_method
+ORDER BY total_amount DESC;</textarea>
+                <div class="editor-footer">
+                  <span id="sql-status" class="muted">Ready</span>
+                  <label class="inline-field">
+                    <span>Row limit</span>
+                    <input id="sql-limit" type="number" min="1" max="1000" value="200" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>Query Results</h3>
+                  <span id="sql-result-meta" class="badge">0 rows</span>
+                </div>
+                <div id="sql-results-container" class="table-wrap">
+                  <div class="muted">Execute a query or click a table in the schema explorer to preview rows.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: ETL & DATA FILES -->
+        <section id="tab-etl-studio" class="tab-panel">
+          <div class="etl-grid">
+            <div class="etl-forms">
+              <div class="card">
+                <div class="card-header">
+                  <h3>1. Extract &amp; Load (API &rarr; File)</h3>
+                  <span class="badge">ETLTools.extract_load</span>
+                </div>
+                <form id="extract-form" class="stack-form">
+                  <label>
+                    <span>API Endpoint URL</span>
+                    <input id="extract-url" type="url" value="https://pokeapi.co/api/v2/pokemon" required />
+                  </label>
+                  <div class="two-col">
+                    <label>
+                      <span>Output Folder (inside data/)</span>
+                      <input id="extract-folder" type="text" value="data/extract" required />
+                    </label>
+                    <label>
+                      <span>Format</span>
+                      <select id="extract-format">
+                        <option value="csv" selected>CSV</option>
+                        <option value="json">JSON Lines</option>
+                        <option value="parquet">Parquet</option>
+                      </select>
+                    </label>
+                  </div>
+                  <button id="extract-submit-btn" class="btn btn-primary" type="submit">Extract &amp; Save</button>
+                  <div id="extract-result" class="status-banner hidden"></div>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>2. Transform &amp; Load (Pandas AI)</h3>
+                  <span class="badge">transform_load_tool</span>
+                </div>
+                <form id="transform-form" class="stack-form">
+                  <label>
+                    <span>Source Dataset (from data/)</span>
+                    <select id="transform-input-select" required></select>
+                  </label>
+                  <div class="two-col">
+                    <label>
+                      <span>Output Folder (inside data/)</span>
+                      <input id="transform-folder" type="text" value="data/transform" required />
+                    </label>
+                    <label>
+                      <span>Output Format</span>
+                      <select id="transform-format">
+                        <option value="csv" selected>CSV</option>
+                        <option value="json">JSON</option>
+                        <option value="parquet">Parquet</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    <span>Transformation Instruction</span>
+                    <textarea id="transform-instruction" rows="3" placeholder="e.g., Filter rows where name is bulbasaur or ivysaur and add an uppercase_name column." required></textarea>
+                  </label>
+                  <button id="transform-submit-btn" class="btn btn-primary" type="submit">Generate &amp; Run Pandas Transform</button>
+                  <div id="transform-result" class="status-banner hidden"></div>
+                </form>
+              </div>
+            </div>
+
+            <div class="etl-browser">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Data Directory Explorer</h3>
+                  <button id="refresh-files-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+                </div>
+                <div id="files-list" class="files-list">
+                  <div class="muted">Loading files…</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 id="preview-title">Dataset Preview</h3>
+                    <span id="preview-subtitle" class="muted">Select any CSV, JSON, or Parquet file above.</span>
+                  </div>
+                  <span id="preview-badge" class="badge hidden">0 rows</span>
+                </div>
+                <div id="file-preview-container" class="table-wrap">
+                  <div class="muted">No dataset selected.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: GRAPHS & SYSTEM -->
+        <section id="tab-graphs-system" class="tab-panel">
+          <div class="system-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Runtime Diagnostics &amp; Cache</h3>
+                <div class="btn-row">
+                  <button id="clear-cache-btn" class="btn btn-ghost btn-sm" type="button">Clear Cache</button>
+                  <button id="refresh-health-btn" class="btn btn-primary btn-sm" type="button">Re-check Health</button>
+                </div>
+              </div>
+              <div id="system-health-cards" class="health-cards">
+                <div class="muted">Loading system diagnostics…</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>LangGraph Agent Architectures</h3>
+                <span class="muted">Live compiled topology &amp; exported diagrams</span>
+              </div>
+              <div id="graphs-container" class="graphs-grid">
+                <div class="muted">Loading agent graphs…</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -5,7 +5,12 @@ build/
 dist/
 wheels/
 *.egg-info
+.pytest_cache/
 
-# Virtual environments
+# Virtual environments & secrets
 .venv
 .env
+
+# Generated scratch / local outputs
+test_schema_details.txt
+*.log
